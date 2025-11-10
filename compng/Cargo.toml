@@ -1,0 +1,9 @@
+[package]
+name = "compng"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+nytsh = { path = "../nytsh" }
+widestring = "1.2.1"
+winapi = { version = "0.3.9", features = ["shellapi"] }

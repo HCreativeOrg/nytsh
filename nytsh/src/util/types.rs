@@ -1,0 +1,1 @@
+pub type Vec2D = (u32, u32);
