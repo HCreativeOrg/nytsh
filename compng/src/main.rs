@@ -1,5 +1,5 @@
 use nytsh::{
-    compositor::{ButtonBasic, Compositor, CompositorRenderHandlers, Widget},
+    compositor::{ButtonBasic, Compositor, CompositorRenderHandlers, Widget, Titlebar, CloseButton},
     display::{Display, FontWeight},
     util::window_handler::{WindowEvent, WindowHandler},
     window::CompositedWindow,

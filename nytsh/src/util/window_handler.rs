@@ -13,6 +13,7 @@ pub struct Dims {
     pub height: u32,
 }
 
+#[derive(Clone)]
 pub enum WindowEvent {
     Opened,
     Closed,

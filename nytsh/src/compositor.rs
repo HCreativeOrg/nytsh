@@ -2,13 +2,14 @@ use std::collections::HashMap;
 
 use winapi::{shared::windef::HWND, um::winuser::{CW_USEDEFAULT, CreateWindowExW, EnumDisplayMonitors, WS_OVERLAPPEDWINDOW, WS_OVERLAPPED, WS_POPUP, WS_VISIBLE, WNDPROC}};
 
-use crate::{display::{Display, FontWeight}, util::window_handler::WindowHandler, window::CompositedWindow};
+use crate::{display::{Display, FontWeight}, util::window_handler::{WindowHandler, WindowEvent, Dims}, window::CompositedWindow};
 
 pub trait Widget {
     fn render(&self, display: &Display);
     fn handle_event(&mut self, msg: u32, wparam: usize, lparam: isize) -> bool;
     fn bounds(&self) -> (u32, u32, u32, u32);
     fn set_position(&mut self, x: u32, y: u32);
+    fn set_size(&mut self, width: u32, height: u32);
 }
 
 pub struct ButtonBasic {
@@ -57,6 +58,25 @@ impl Widget for ButtonBasic {
         self.bounds.0 = x;
         self.bounds.1 = y;
     }
+
+    fn set_size(&mut self, width: u32, height: u32) {
+        self.bounds.2 = width;
+        self.bounds.3 = height;
+    }
+}
+
+#[derive(Clone)]
+struct PerWindowWidgets {
+    titlebar: usize,
+    close_button: usize,
+}
+
+#[derive(Clone)]
+struct WindowEventData {
+    event: WindowEvent,
+    dims: Dims,
+    hwnd: HWND,
+    title: String,
 }
 
 type MyWndProc = unsafe extern "system" fn(winapi::shared::windef::HWND, u32, usize, isize) -> isize;
@@ -70,6 +90,9 @@ pub struct Compositor {
     widgets: Vec<Box<dyn Widget>>,
     focused_widget: Option<usize>,
     keybinds: HashMap<u32, Box<dyn Fn()>>,
+    sender: std::sync::mpsc::Sender<WindowEventData>,
+    receiver: std::sync::mpsc::Receiver<WindowEventData>,
+    per_window_widgets: HashMap<HWND, PerWindowWidgets>,
 }
 
 pub struct CompositorRenderHandlers {
@@ -79,6 +102,7 @@ pub struct CompositorRenderHandlers {
 
 impl Compositor {
     pub fn new(display: Display) -> Self {
+        let (sender, receiver) = std::sync::mpsc::channel();
         Compositor {
             display,
             windows: vec![],
@@ -87,6 +111,9 @@ impl Compositor {
             widgets: vec![],
             focused_widget: None,
             keybinds: HashMap::new(),
+            sender,
+            receiver,
+            per_window_widgets: HashMap::new(),
         }
     }
 
@@ -206,6 +233,7 @@ impl Compositor {
 
 impl Clone for Compositor {
     fn clone(&self) -> Self {
+        let (sender, receiver) = std::sync::mpsc::channel();
         Compositor {
             display: self.display.clone(),
             windows: self.windows.clone(),
@@ -214,6 +242,9 @@ impl Clone for Compositor {
             widgets: vec![],
             focused_widget: self.focused_widget,
             keybinds: HashMap::new(),
+            sender,
+            receiver,
+            per_window_widgets: HashMap::new(),
         }
     }
 }
